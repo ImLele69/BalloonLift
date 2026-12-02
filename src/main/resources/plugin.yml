@@ -4,3 +4,11 @@ main: it.gabrieledev.balloonlift.BalloonLift
 api-version: '1.21'
 author: Gabriele Di Lauro
 description: Lifts a structure with a bunch of balloons and flies it along a path.
+commands:
+  balloon:
+    description: Flying structures.
+    usage: /balloon help
+    permission: balloonlift.admin
+permissions:
+  balloonlift.admin:
+    default: op

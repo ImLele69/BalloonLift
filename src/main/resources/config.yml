@@ -1,0 +1,46 @@
+balloons:
+  count: 70
+  # height of the cluster centre above the anchor
+  cluster-height: 9.0
+  radius: 4.5
+  vertical-radius: 3.5
+  size-min: 0.9
+  size-max: 1.35
+  colors:
+    - RED_CONCRETE
+    - ORANGE_CONCRETE
+    - YELLOW_CONCRETE
+    - LIME_CONCRETE
+    - LIGHT_BLUE_CONCRETE
+    - BLUE_CONCRETE
+    - PINK_CONCRETE
+    - MAGENTA_CONCRETE
+    - PURPLE_CONCRETE
+    - CYAN_CONCRETE
+  string-block: WHITE_CONCRETE
+  string-width: 0.035
+
+timing:
+  inflate-seconds: 3.0
+  strain-seconds: 1.5
+
+flight:
+  # blocks per second once it's up to speed
+  speed: 3.0
+  rise: 6.0
+  accel-seconds: 4.0
+  turn-degrees-per-second: 18.0
+  bob: 0.15
+  sway-degrees: 1.5
+  # ticks between rotation and sway updates, the client interpolates in between
+  update-ticks: 4
+
+# fixed light for the flying parts. displays take the light of the block they sit in and the
+# pivot often ends up inside a block, so without this the whole house goes dark.
+# block-light -1 uses the world light
+brightness:
+  block-light: 0
+  sky-light: 15
+
+view-range: 4.0
+max-blocks: 20000
