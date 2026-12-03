@@ -17,6 +17,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Random;
 
@@ -186,7 +188,9 @@ final class Flight {
                     .rotateY(yaw)
                     .rotateX(sway * (float) Math.sin(t * 0.9))
                     .rotateZ(sway * (float) Math.sin(t * 0.7 + 1));
-            pose(q, cfg.updateTicks());
+            int houseEvery = cfg.updateTicks() * cfg.houseUpdateEvery();
+            boolean withHouse = since % houseEvery == 0;
+            pose(q, withHouse ? houseEvery : cfg.updateTicks(), withHouse);
         }
     }
 
@@ -253,7 +257,16 @@ final class Flight {
     private void tearOff() {
         Location at = root.getLocation();
         Vector origin = shape.origin();
+        Set<Long> solid = new HashSet<>();
         for (Shape.Part p : shape.parts()) {
+            if (p.data().getMaterial().isOccluding()) {
+                solid.add(key(p.dx(), p.dy(), p.dz()));
+            }
+        }
+        for (Shape.Part p : shape.parts()) {
+            if (hidden(solid, p)) {
+                continue;
+            }
             Vector3f offset = vec(origin.clone().add(new Vector(p.dx(), p.dy(), p.dz())).subtract(rootStart));
             Transformation pose = new Transformation(new Vector3f(offset), new Quaternionf(), new Vector3f(1), new Quaternionf());
             house.add(new HousePart(part(at, p.data(), pose), offset));
@@ -272,10 +285,27 @@ final class Flight {
         world.playSound(at, Sound.BLOCK_WOOD_BREAK, 1f, 0.5f);
     }
 
+    private static boolean hidden(Set<Long> solid, Shape.Part p) {
+        return solid.contains(key(p.dx() + 1, p.dy(), p.dz())) && solid.contains(key(p.dx() - 1, p.dy(), p.dz()))
+                && solid.contains(key(p.dx(), p.dy() + 1, p.dz())) && solid.contains(key(p.dx(), p.dy() - 1, p.dz()))
+                && solid.contains(key(p.dx(), p.dy(), p.dz() + 1)) && solid.contains(key(p.dx(), p.dy(), p.dz() - 1));
+    }
+
+    private static long key(int x, int y, int z) {
+        return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
+    }
+
     private void pose(Quaternionf q, int duration) {
-        for (HousePart p : house) {
-            apply(p.display, new Transformation(q.transform(new Vector3f(p.offset)), new Quaternionf(q), new Vector3f(1),
-                    new Quaternionf()), 0, duration);
+        pose(q, duration, true);
+    }
+
+    // the house is most of the entities, it can skip a sway update and catch up on the next one
+    private void pose(Quaternionf q, int duration, boolean withHouse) {
+        if (withHouse) {
+            for (HousePart p : house) {
+                apply(p.display, new Transformation(q.transform(new Vector3f(p.offset)), new Quaternionf(q), new Vector3f(1),
+                        new Quaternionf()), 0, duration);
+            }
         }
         float t = tick / 20f;
         for (Balloon b : balloons) {

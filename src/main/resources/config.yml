@@ -34,6 +34,8 @@ flight:
   sway-degrees: 1.5
   # ticks between rotation and sway updates, the client interpolates in between
   update-ticks: 4
+  # the structure is updated once every N balloon updates, it's almost all the entities
+  house-update-every: 3
 
 # fixed light for the flying parts. displays take the light of the block they sit in and the
 # pivot often ends up inside a block, so without this the whole house goes dark.

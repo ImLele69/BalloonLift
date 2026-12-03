@@ -26,6 +26,7 @@ record Settings(
         double bob,
         double swayRad,
         int updateTicks,
+        int houseUpdateEvery,
         Display.Brightness brightness,
         float viewRange,
         int maxBlocks) {
@@ -62,6 +63,7 @@ record Settings(
                 c.getDouble("flight.bob", 0.15),
                 Math.toRadians(c.getDouble("flight.sway-degrees", 1.5)),
                 Math.max(1, c.getInt("flight.update-ticks", 4)),
+                Math.max(1, c.getInt("flight.house-update-every", 3)),
                 blockLight < 0 ? null : new Display.Brightness(blockLight, c.getInt("brightness.sky-light", 15)),
                 (float) c.getDouble("view-range", 4),
                 c.getInt("max-blocks", 20000));
