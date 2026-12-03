@@ -23,8 +23,10 @@ import java.util.List;
 import java.util.Random;
 
 // one take: balloons grow out of the anchor, the structure tears off the ground and follows the path.
-// every display rides one invisible root sitting on the seat, so moving the whole thing is one teleport per
-// tick, rotation and sway are display transformations around the seat
+// every display rides an invisible root sitting on the seat, so moving the whole thing is one teleport per root
+// per tick, rotation and sway are display transformations around the seat.
+// a root carries at most PER_ROOT displays: each mount resends the root's whole passenger list and the client
+// does work proportional to that list for every entry in it, thousands of passengers on one root freeze it
 final class Flight {
 
     private record HousePart(BlockDisplay display, Vector3f offset) {
@@ -35,6 +37,8 @@ final class Flight {
     }
 
     private static final float INFLATE_TRAVEL = 15;
+    // 64, because 3700 turned a perfectly good gaming pc into a space heater
+    private static final int PER_ROOT = 64;
 
     private final BalloonLift plugin;
     private final Shape shape;
@@ -46,6 +50,7 @@ final class Flight {
     private final Random random;
 
     private ItemDisplay root;
+    private final List<ItemDisplay> roots = new ArrayList<>();
     private final List<HousePart> house = new ArrayList<>();
     private final List<Balloon> balloons = new ArrayList<>();
     private BukkitTask task;
@@ -74,10 +79,7 @@ final class Flight {
 
     void start() {
         Location at = rootStart.toLocation(world);
-        root = world.spawn(at, ItemDisplay.class, d -> {
-            d.setPersistent(false);
-            d.setTeleportDuration(3);
-        });
+        root = newRoot(at);
         spawnBalloons();
         if (rider != null) {
             rider.teleport(at.clone().setDirection(rider.getLocation().getDirection()));
@@ -110,9 +112,9 @@ final class Flight {
         if (task != null) {
             task.cancel();
         }
-        if (root != null) {
-            root.eject();
-            root.remove();
+        for (ItemDisplay r : roots) {
+            r.eject();
+            r.remove();
         }
         for (HousePart p : house) {
             p.display.remove();
@@ -180,7 +182,10 @@ final class Flight {
 
         double t = tick / 20.0;
         Vector pos = spline.at(travelled).add(new Vector(0, cfg.bob() * Math.sin(t * 1.3), 0));
-        root.teleport(pos.toLocation(world), TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        Location to = pos.toLocation(world);
+        for (ItemDisplay r : roots) {
+            r.teleport(to, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        }
 
         if (since % cfg.updateTicks() == 0) {
             float sway = (float) cfg.swayRad();
@@ -348,8 +353,21 @@ final class Flight {
                 e.setBrightness(cfg.brightness());
             }
         });
-        root.addPassenger(d);
+        ItemDisplay carrier = roots.get(roots.size() - 1);
+        if (carrier.getPassengers().size() >= PER_ROOT) {
+            carrier = newRoot(root.getLocation());
+        }
+        carrier.addPassenger(d);
         return d;
+    }
+
+    private ItemDisplay newRoot(Location at) {
+        ItemDisplay r = world.spawn(at, ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setTeleportDuration(3);
+        });
+        roots.add(r);
+        return r;
     }
 
     private static void apply(Display d, Transformation t, int delay, int duration) {
