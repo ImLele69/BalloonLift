@@ -102,7 +102,7 @@ The jar ends up in `build/libs/`. Needs JDK 21. `./gradlew test` runs the spline
 
 ## Credits
 
-The house in the gif is the Up house by Claire1593 from Planet Minecraft. It's not part of this repo
+The house in the gif is the Up house by Claire1593 from Planet Minecraft, used with her permission. It's not part of this repo
 
 ## License
 
