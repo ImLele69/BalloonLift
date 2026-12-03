@@ -39,6 +39,7 @@ final class Spline {
     }
 
     Vector at(double d) {
+        d = Math.max(0, Math.min(length(), d));
         int i = index(d);
         if (i >= samples.size() - 1) {
             return samples.get(samples.size() - 1).clone();
