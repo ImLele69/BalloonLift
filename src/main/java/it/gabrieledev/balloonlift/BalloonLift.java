@@ -3,6 +3,7 @@ package it.gabrieledev.balloonlift;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -73,10 +74,32 @@ public final class BalloonLift extends JavaPlugin implements TabExecutor, Listen
         try {
             switch (sub) {
                 case "pos1", "pos2" -> select(player(sender), sub.equals("pos1") ? 0 : 1);
-                case "save" -> save(player(sender), name(args, 1));
-                case "anchor" -> anchor(player(sender), shape(args, 1));
-                case "seat" -> seat(player(sender), shape(args, 1));
-                case "path" -> path(sender, shape(args, 1), args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "list");
+                case "save" -> {
+                    if (args.length >= 9) {
+                        saveAt(sender, name(args, 1), args);
+                    } else {
+                        save(player(sender), name(args, 1));
+                    }
+                }
+                case "anchor" -> {
+                    Shape shape = shape(args, 1);
+                    if (args.length >= 5) {
+                        setAnchor(sender, shape, coords(args, 2).add(new Vector(0.5, 1, 0.5)));
+                    } else {
+                        anchor(player(sender), shape);
+                    }
+                }
+                case "seat" -> {
+                    Shape shape = shape(args, 1);
+                    if (args.length >= 5) {
+                        shape.seat(coords(args, 2).subtract(shape.origin()));
+                        store(shape);
+                        sender.sendMessage("Seat set.");
+                    } else {
+                        seat(player(sender), shape);
+                    }
+                }
+                case "path" -> path(sender, shape(args, 1), args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "list", args);
                 case "launch" -> launch(sender, shape(args, 1), args.length > 2 ? args[2] : null);
                 case "stop" -> stop(sender, args.length > 1 ? args[1] : null);
                 case "reset" -> reset(sender, shape(args, 1));
@@ -126,10 +149,25 @@ public final class BalloonLift extends JavaPlugin implements TabExecutor, Listen
         if (target == null) {
             throw new IllegalArgumentException("Look at the block the strings tie to (the chimney).");
         }
-        Vector world = target.getLocation().toVector().add(new Vector(0.5, 1, 0.5));
+        setAnchor(p, shape, target.getLocation().toVector().add(new Vector(0.5, 1, 0.5)));
+    }
+
+    private void setAnchor(CommandSender sender, Shape shape, Vector world) {
         shape.anchor(world.clone().subtract(shape.origin()));
         store(shape);
-        p.sendMessage("Strings tied at " + world.getX() + " " + world.getY() + " " + world.getZ() + ".");
+        sender.sendMessage("Strings tied at " + world.getX() + " " + world.getY() + " " + world.getZ() + ".");
+    }
+
+    private void saveAt(CommandSender sender, String name, String[] args) {
+        World world = Bukkit.getWorld(args[2]);
+        if (world == null) {
+            throw new IllegalArgumentException("Unknown world: " + args[2]);
+        }
+        Location a = coords(args, 3).toLocation(world);
+        Location b = coords(args, 6).toLocation(world);
+        Shape shape = Shape.capture(name, a, b, settings.maxBlocks());
+        store(shape);
+        sender.sendMessage("Saved " + name + ", " + shape.parts().size() + " blocks.");
     }
 
     private void seat(Player p, Shape shape) {
@@ -138,9 +176,15 @@ public final class BalloonLift extends JavaPlugin implements TabExecutor, Listen
         p.sendMessage("Seat set where you stand.");
     }
 
-    private void path(CommandSender sender, Shape shape, String action) {
+    private void path(CommandSender sender, Shape shape, String action, String[] args) {
         switch (action) {
             case "add" -> {
+                if (args.length >= 6) {
+                    shape.path().add(coords(args, 3));
+                    store(shape);
+                    sender.sendMessage("Added point " + shape.path().size() + ".");
+                    return;
+                }
                 Player p = player(sender);
                 if (!p.getWorld().equals(shape.bukkitWorld())) {
                     throw new IllegalArgumentException("The path has to be in the same world as the structure.");
@@ -300,6 +344,7 @@ public final class BalloonLift extends JavaPlugin implements TabExecutor, Listen
         s.sendMessage("/balloon path <name> add | undo | clear | list | show");
         s.sendMessage("/balloon launch <name> [player | -]");
         s.sendMessage("/balloon stop [name]   /balloon reset <name>");
+        s.sendMessage("From the console: save <name> <world> x1 y1 z1 x2 y2 z2, anchor|seat <name> x y z, path <name> add x y z");
     }
 
     private static Player player(CommandSender sender) {
@@ -307,6 +352,17 @@ public final class BalloonLift extends JavaPlugin implements TabExecutor, Listen
             return p;
         }
         throw new IllegalArgumentException("Players only.");
+    }
+
+    private static Vector coords(String[] args, int i) {
+        if (args.length < i + 3) {
+            throw new IllegalArgumentException("Need three coordinates.");
+        }
+        try {
+            return new Vector(Double.parseDouble(args[i]), Double.parseDouble(args[i + 1]), Double.parseDouble(args[i + 2]));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Bad coordinates.");
+        }
     }
 
     private static String name(String[] args, int i) {
