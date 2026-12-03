@@ -1,5 +1,7 @@
 # BalloonLift
 
+[![build](https://github.com/ImLele69/BalloonLift/actions/workflows/build.yml/badge.svg)](https://github.com/ImLele69/BalloonLift/actions/workflows/build.yml)
+
 A Paper plugin that ties a few hundred balloons to the chimney of any build, rips it off the ground and
 flies it along a path, with a player sitting on the porch. No resource pack, no client mods, it's all block
 displays
